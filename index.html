@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Тюлень-кликер 🦭</title>
+<style>
+  :root { --gold:#ffd54f; --accent:#4fc3f7; --card:rgba(255,255,255,.08); --border:rgba(255,255,255,.15); }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  body {
+    font-family:'Segoe UI', system-ui, sans-serif; min-height:100vh; color:#fff;
+    background:linear-gradient(180deg,#0b2545 0%,#13315c 55%,#1d4e89 100%);
+    overflow-x:hidden; user-select:none; -webkit-user-select:none;
+  }
+  .snow { position:fixed; inset:0; pointer-events:none; z-index:0; overflow:hidden; }
+  .flake { position:absolute; top:-20px; color:#fff; animation:fall linear infinite; }
+  @keyframes fall { to { transform:translate(40px,110vh); } }
+
+  .layout { position:relative; z-index:1; display:grid; grid-template-columns:1fr 400px; gap:24px; max-width:1200px; margin:0 auto; padding:24px; }
+  @media (max-width:920px) { .layout { grid-template-columns:1fr; } }
+
+  .panel { background:var(--card); border:1px solid var(--border); border-radius:20px; padding:20px; backdrop-filter:blur(6px); }
+
+  /* ---------- Левая часть ---------- */
+  .main { display:flex; flex-direction:column; align-items:center; text-align:center; }
+  h1 { font-size:2.4rem; text-shadow:0 3px 0 rgba(0,0,0,.35); }
+  .fish-count { font-size:3rem; font-weight:800; margin-top:10px; color:var(--gold); text-shadow:0 3px 0 rgba(0,0,0,.35); }
+  .sub { opacity:.85; margin-top:4px; font-size:1.05rem; }
+  .sub b { color:var(--accent); }
+  .seal-name { margin-top:14px; font-size:1.3rem; font-weight:700; padding:6px 18px; border-radius:999px; background:rgba(0,0,0,.25); }
+
+  .seal-area { position:relative; width:100%; max-width:460px; height:420px; display:flex; align-items:center; justify-content:center; margin-top:6px; }
+  #sealScale { transition:transform .5s cubic-bezier(.3,1.6,.5,1); }
+  #seal { width:340px; cursor:pointer; animation:bob 3s ease-in-out infinite; filter:drop-shadow(0 10px 10px rgba(0,0,0,.3)); -webkit-tap-highlight-color:transparent; }
+  #seal.bonk { animation:bonk .15s ease-out, bob 3s ease-in-out infinite; }
+  @keyframes bob { 0%,100% { transform:translateY(0); } 50% { transform:translateY(-8px); } }
+  @keyframes bonk { 0% { transform:scale(1,1); } 50% { transform:scale(1.08,.9); } 100% { transform:scale(1,1); } }
+  .aura #seal { filter:drop-shadow(0 0 18px #fff59d) drop-shadow(0 0 40px #ffd54f); animation:bob 3s ease-in-out infinite, glow 2s ease-in-out infinite; }
+  @keyframes glow { 50% { filter:drop-shadow(0 0 30px #fff59d) drop-shadow(0 0 60px #ffb300); } }
+
+  #eyes { animation:blink 4s infinite; transform-box:fill-box; transform-origin:center; }
+  @keyframes blink { 0%,94%,100% { transform:scaleY(1); } 97% { transform:scaleY(.1); } }
+
+  .fur { fill:#9aa7b4; } .fur-dark { fill:#7d8b99; } .belly { fill:#d4dde5; } .spot { fill:#7d8b99; }
+  .golden .fur { fill:#f4c430; } .golden .fur-dark { fill:#d9a400; } .golden .belly { fill:#fff3c4; } .golden .spot { fill:#e0a800; }
+
+  .float { position:absolute; pointer-events:none; font-weight:800; font-size:1.6rem; color:var(--gold);
+    text-shadow:0 2px 0 rgba(0,0,0,.5); animation:floatUp 1s ease-out forwards; white-space:nowrap; }
+  .float.crit { color:#ff5252; font-size:2.2rem; }
+  @keyframes floatUp { from { opacity:1; transform:translate(-50%,0) scale(1); } to { opacity:0; transform:translate(-50%,-110px) scale(1.3); } }
+
+  /* ---------- Магазин ---------- */
+  .shop h2 { font-size:1.3rem; margin:6px 0 10px; }
+  .shop h2:not(:first-child) { margin-top:20px; }
+  .item { width:100%; display:flex; align-items:center; gap:12px; padding:10px 12px; margin-bottom:8px; border-radius:14px;
+    border:1px solid var(--border); background:rgba(255,255,255,.06); color:#fff; cursor:pointer; text-align:left; font:inherit;
+    transition:transform .1s, background .2s; }
+  .item:hover:not(:disabled) { background:rgba(255,255,255,.14); transform:translateY(-1px); }
+  .item:active:not(:disabled) { transform:scale(.98); }
+  .item:disabled { opacity:.45; cursor:not-allowed; }
+  .item .ico { font-size:2rem; width:44px; text-align:center; }
+  .item .info { flex:1; display:flex; flex-direction:column; }
+  .item .info small { opacity:.8; }
+  .item .right { display:flex; flex-direction:column; align-items:flex-end; }
+  .item .cost { color:var(--gold); font-weight:700; }
+  .item .owned { font-size:1.3rem; font-weight:800; opacity:.6; }
+
+  .levelup { background:linear-gradient(135deg,#ff9800,#e91e63); border:none; padding:14px; }
+  .levelup:hover:not(:disabled) { background:linear-gradient(135deg,#ffa726,#ec407a); }
+  .levelup .cost { color:#fff; }
+
+  .footer-btns { display:flex; justify-content:space-between; align-items:center; margin-top:16px; font-size:.85rem; opacity:.75; }
+  .reset { background:none; border:1px solid var(--border); color:#fff; border-radius:8px; padding:4px 10px; cursor:pointer; }
+  .reset:hover { background:rgba(255,82,82,.3); }
+
+  .toast { position:fixed; left:50%; top:24px; transform:translate(-50%,-150%); z-index:10; padding:14px 26px; border-radius:16px;
+    background:linear-gradient(135deg,#ff9800,#e91e63); font-weight:700; font-size:1.2rem; box-shadow:0 10px 30px rgba(0,0,0,.4);
+    transition:transform .4s cubic-bezier(.3,1.5,.5,1); }
+  .toast.show { transform:translate(-50%,0); }
+</style>
+</head>
+<body>
+<div class="snow" id="snow"></div>
+<div class="toast" id="toast"></div>
+
+<div class="layout">
+  <!-- ======= Тюлень ======= -->
+  <section class="main panel">
+    <h1>🦭 Тюлень-кликер</h1>
+    <div class="fish-count">🐟 <span id="fish">0</span></div>
+    <div class="sub">За клик: <b id="perClick">1</b> · В секунду: <b id="perSec">0</b></div>
+    <div class="seal-name" id="sealName">Малыш-тюлень</div>
+
+    <div class="seal-area" id="sealArea">
+      <div id="sealScale">
+        <svg id="seal" viewBox="0 0 300 280" xmlns="http://www.w3.org/2000/svg">
+          <!-- льдина -->
+          <ellipse cx="150" cy="255" rx="145" ry="22" fill="#b3e5fc"/>
+          <ellipse cx="150" cy="250" rx="140" ry="18" fill="#e3f2fd"/>
+          <!-- задние ласты -->
+          <ellipse cx="115" cy="244" rx="24" ry="10" class="fur-dark"/>
+          <ellipse cx="185" cy="244" rx="24" ry="10" class="fur-dark"/>
+          <!-- тело -->
+          <ellipse cx="150" cy="180" rx="115" ry="68" class="fur"/>
+          <ellipse cx="150" cy="195" rx="72" ry="48" class="belly"/>
+          <circle cx="70" cy="168" r="6" class="spot"/><circle cx="86" cy="148" r="4" class="spot"/>
+          <circle cx="228" cy="165" r="5" class="spot"/><circle cx="214" cy="192" r="4" class="spot"/>
+          <!-- передние ласты -->
+          <ellipse cx="52" cy="202" rx="32" ry="14" transform="rotate(-30 52 202)" class="fur-dark"/>
+          <ellipse cx="248" cy="202" rx="32" ry="14" transform="rotate(30 248 202)" class="fur-dark"/>
+          <!-- золотая цепь (ур. 5) -->
+          <g id="accChain" style="display:none">
+            <path d="M98 172 Q150 238 202 172" stroke="#ffca28" stroke-width="6" fill="none" stroke-dasharray="9 4" stroke-linecap="round"/>
+            <circle cx="150" cy="206" r="15" fill="#ffca28" stroke="#c79100" stroke-width="3"/>
+            <text x="150" y="213" text-anchor="middle" font-size="18" font-weight="900" fill="#8d6e00">$</text>
+          </g>
+          <!-- голова -->
+          <circle cx="150" cy="105" r="66" class="fur"/>
+          <ellipse cx="150" cy="125" rx="28" ry="18" class="belly"/>
+          <ellipse cx="106" cy="122" rx="11" ry="7" fill="#ff8fab" opacity=".55"/>
+          <ellipse cx="194" cy="122" rx="11" ry="7" fill="#ff8fab" opacity=".55"/>
+          <g id="eyes">
+            <circle cx="124" cy="98" r="10" fill="#1b1b1b"/><circle cx="127.5" cy="94" r="3.5" fill="#fff"/>
+            <circle cx="176" cy="98" r="10" fill="#1b1b1b"/><circle cx="179.5" cy="94" r="3.5" fill="#fff"/>
+          </g>
+          <ellipse cx="150" cy="116" rx="9" ry="6" fill="#2b2b2b"/>
+          <path d="M140 128 Q145 135 150 128 Q155 135 160 128" stroke="#2b2b2b" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+          <g stroke="#555" stroke-width="1.5" stroke-linecap="round">
+            <line x1="128" y1="123" x2="90" y2="116"/><line x1="128" y1="129" x2="88" y2="132"/>
+            <line x1="172" y1="123" x2="210" y2="116"/><line x1="172" y1="129" x2="212" y2="132"/>
+          </g>
+          <!-- шарфик (ур. 2) -->
+          <g id="accScarf" style="display:none">
+            <rect x="92" y="158" width="116" height="20" rx="10" fill="#e53935"/>
+            <rect x="165" y="166" width="22" height="46" rx="6" fill="#c62828" transform="rotate(12 176 170)"/>
+            <rect x="92" y="164" width="116" height="4" fill="#fff" opacity=".6"/>
+          </g>
+          <!-- очки (ур. 3) -->
+          <g id="accGlasses" style="display:none">
+            <rect x="103" y="86" width="42" height="25" rx="9" fill="#111"/>
+            <rect x="155" y="86" width="42" height="25" rx="9" fill="#111"/>
+            <line x1="145" y1="95" x2="155" y2="95" stroke="#111" stroke-width="4"/>
+            <line x1="110" y1="92" x2="122" y2="92" stroke="#fff" stroke-width="3" opacity=".7" stroke-linecap="round"/>
+            <line x1="162" y1="92" x2="174" y2="92" stroke="#fff" stroke-width="3" opacity=".7" stroke-linecap="round"/>
+          </g>
+          <!-- шапка Санты (ур. 4-5) -->
+          <g id="accHat" style="display:none">
+            <path d="M96 62 Q128 -6 246 40 Q202 32 206 62 Z" fill="#e53935"/>
+            <rect x="88" y="52" width="124" height="20" rx="10" fill="#fff"/>
+            <circle cx="246" cy="42" r="12" fill="#fff"/>
+          </g>
+          <!-- корона (ур. 6+) -->
+          <g id="accCrown" style="display:none">
+            <polygon points="104,62 112,18 134,44 150,8 166,44 188,18 196,62" fill="#ffca28" stroke="#c79100" stroke-width="3" stroke-linejoin="round"/>
+            <circle cx="150" cy="48" r="6" fill="#e53935"/><circle cx="125" cy="53" r="4.5" fill="#29b6f6"/><circle cx="175" cy="53" r="4.5" fill="#66bb6a"/>
+          </g>
+        </svg>
+      </div>
+    </div>
+    <div class="sub">Всего кликов: <b id="clicks">0</b> · Всего поймано: <b id="total">0</b></div>
+  </section>
+
+  <!-- ======= Магазин ======= -->
+  <aside class="shop panel">
+    <h2>⭐ Прокачка тюленя</h2>
+    <button class="item levelup" id="levelBtn">
+      <span class="ico">🦭</span>
+      <span class="info"><b id="levelTitle">Уровень 2</b><small id="levelDesc">×2 ко всей добыче + новый вид</small></span>
+      <span class="right"><span class="cost" id="levelCost">🐟 300</span></span>
+    </button>
+
+    <h2>🎣 Больше рыбы за клик</h2>
+    <div id="upgList"></div>
+
+    <h2>🤝 Помощники (рыба сама)</h2>
+    <div id="autoList"></div>
+
+    <div class="footer-btns">
+      <span>💾 Прогресс сохраняется автоматически</span>
+      <button class="reset" id="resetBtn">Сбросить</button>
+    </div>
+  </aside>
+</div>
+
+<script>
+// ================== Данные ==================
+const UPGRADES = [
+  { id:'fish',    ico:'🐟', name:'Свежая рыбка', power:1,   cost:15 },
+  { id:'rod',     ico:'🎣', name:'Удочка',       power:5,   cost:120 },
+  { id:'boat',    ico:'🛶', name:'Лодка',        power:25,  cost:900 },
+  { id:'ship',    ico:'🚢', name:'Траулер',      power:120, cost:7000 },
+  { id:'factory', ico:'🏭', name:'Рыбзавод',     power:600, cost:50000 },
+  { id:'ocean',   ico:'🌊', name:'Свой океан',   power:3500,cost:400000 },
+];
+const AUTOS = [
+  { id:'peng',  ico:'🐧',   name:'Пингвин-помощник', power:1,   cost:60 },
+  { id:'bear',  ico:'🐻‍❄️', name:'Белый медведь',    power:8,   cost:700 },
+  { id:'whale', ico:'🐋',   name:'Кит-рыбак',        power:50,  cost:6000 },
+  { id:'santa', ico:'🎅',   name:'Дед Мороз',        power:300, cost:45000 },
+];
+const LEVELS = [
+  { name:'Малыш-тюлень',               cost:0 },
+  { name:'Тюлень в шарфике 🧣',        cost:300 },
+  { name:'Крутой тюлень 😎',           cost:2500 },
+  { name:'Новогодний тюлень 🎄',       cost:20000 },
+  { name:'Богатый тюлень 💰',          cost:150000 },
+  { name:'Король тюленей 👑',          cost:1e6 },
+  { name:'Сияющий тюлень ✨',          cost:8e6 },
+  { name:'Легендарный золотой тюлень 🏆', cost:6e7 },
+];
+const COST_GROWTH = 1.15;
+const CRIT_CHANCE = 0.05, CRIT_MULT = 10;
+const SAVE_KEY = 'sealClicker_v1';
+
+// ================== Состояние ==================
+let state = { fish:0, total:0, clicks:0, level:1, upg:{}, auto:{} };
+try { Object.assign(state, JSON.parse(localStorage.getItem(SAVE_KEY)) || {}); } catch (e) {}
+
+const $ = id => document.getElementById(id);
+const levelMult = () => 2 ** (state.level - 1);
+const count = (kind, id) => state[kind][id] || 0;
+const priceOf = (item, kind) => Math.ceil(item.cost * COST_GROWTH ** count(kind, item.id));
+const perClick = () => (1 + UPGRADES.reduce((s, u) => s + u.power * count('upg', u.id), 0)) * levelMult();
+const perSec = () => AUTOS.reduce((s, a) => s + a.power * count('auto', a.id), 0) * levelMult();
+
+function fmt(n) {
+  n = Math.floor(n);
+  if (n < 10000) return n.toLocaleString('ru-RU');
+  const units = ['', 'K', 'M', 'B', 'T', 'Qa', 'Qi'];
+  let i = 0;
+  while (n >= 1000 && i < units.length - 1) { n /= 1000; i++; }
+  return n.toFixed(n < 100 ? 1 : 0).replace('.0', '') + units[i];
+}
+
+// ================== Магазин ==================
+function buildShop() {
+  const make = (list, kind, unit) => list.map(it => `
+    <button class="item" data-kind="${kind}" data-id="${it.id}">
+      <span class="ico">${it.ico}</span>
+      <span class="info"><b>${it.name}</b><small>+${fmt(it.power)} ${unit} (×${levelMult()} = +${fmt(it.power * levelMult())})</small></span>
+      <span class="right"><span class="cost">🐟 ${fmt(priceOf(it, kind))}</span><span class="owned">${count(kind, it.id)}</span></span>
+    </button>`).join('');
+  $('upgList').innerHTML = make(UPGRADES, 'upg', 'за клик');
+  $('autoList').innerHTML = make(AUTOS, 'auto', 'в сек');
+}
+
+function buy(kind, id) {
+  const item = (kind === 'upg' ? UPGRADES : AUTOS).find(x => x.id === id);
+  const price = priceOf(item, kind);
+  if (state.fish < price) return;
+  state.fish -= price;
+  state[kind][id] = count(kind, id) + 1;
+  buildShop(); render();
+}
+document.addEventListener('click', e => {
+  const btn = e.target.closest('.item[data-kind]');
+  if (btn && !btn.disabled) buy(btn.dataset.kind, btn.dataset.id);
+});
+
+$('levelBtn').addEventListener('click', () => {
+  const next = LEVELS[state.level];
+  if (!next || state.fish < next.cost) return;
+  state.fish -= next.cost;
+  state.level++;
+  applyLook(); buildShop(); render();
+  toast(`🎉 Тюлень прокачан: ${next.name}!`);
+});
+
+// ================== Внешний вид тюленя ==================
+function applyLook() {
+  const L = state.level;
+  $('sealScale').style.transform = `scale(${1 + (L - 1) * 0.04})`;
+  $('accScarf').style.display   = L >= 2 ? '' : 'none';
+  $('accGlasses').style.display = L >= 3 ? '' : 'none';
+  $('accHat').style.display     = L >= 4 && L < 6 ? '' : 'none';
+  $('accChain').style.display   = L >= 5 ? '' : 'none';
+  $('accCrown').style.display   = L >= 6 ? '' : 'none';
+  $('sealArea').classList.toggle('aura', L >= 7);
+  $('seal').classList.toggle('golden', L >= 8);
+  $('sealName').textContent = `Ур. ${L} · ${LEVELS[L - 1].name}`;
+}
+
+// ================== Клик по тюленю ==================
+$('seal').addEventListener('pointerdown', e => {
+  const crit = Math.random() < CRIT_CHANCE;
+  const gain = perClick() * (crit ? CRIT_MULT : 1);
+  state.fish += gain; state.total += gain; state.clicks++;
+
+  const seal = $('seal');
+  seal.classList.remove('bonk'); void seal.offsetWidth; seal.classList.add('bonk');
+
+  const area = $('sealArea').getBoundingClientRect();
+  const f = document.createElement('div');
+  f.className = 'float' + (crit ? ' crit' : '');
+  f.textContent = (crit ? 'КРИТ! ' : '') + '+' + fmt(gain) + ' 🐟';
+  f.style.left = (e.clientX - area.left) + 'px';
+  f.style.top  = (e.clientY - area.top - 20) + 'px';
+  $('sealArea').appendChild(f);
+  setTimeout(() => f.remove(), 1000);
+  render();
+});
+
+// ================== Отрисовка ==================
+function render() {
+  $('fish').textContent = fmt(state.fish);
+  $('perClick').textContent = fmt(perClick());
+  $('perSec').textContent = fmt(perSec());
+  $('clicks').textContent = fmt(state.clicks);
+  $('total').textContent = fmt(state.total);
+
+  document.querySelectorAll('.item[data-kind]').forEach(btn => {
+    const list = btn.dataset.kind === 'upg' ? UPGRADES : AUTOS;
+    const it = list.find(x => x.id === btn.dataset.id);
+    btn.disabled = state.fish < priceOf(it, btn.dataset.kind);
+  });
+
+  const next = LEVELS[state.level];
+  if (next) {
+    $('levelTitle').textContent = `Уровень ${state.level + 1}: ${next.name}`;
+    $('levelDesc').textContent = `×2 ко всей добыче + новый вид`;
+    $('levelCost').textContent = `🐟 ${fmt(next.cost)}`;
+    $('levelBtn').disabled = state.fish < next.cost;
+  } else {
+    $('levelTitle').textContent = 'Максимальный уровень!';
+    $('levelDesc').textContent = 'Твой тюлень — легенда 🏆';
+    $('levelCost').textContent = '';
+    $('levelBtn').disabled = true;
+  }
+}
+
+function toast(msg) {
+  const t = $('toast');
+  t.textContent = msg; t.classList.add('show');
+  clearTimeout(toast.timer);
+  toast.timer = setTimeout(() => t.classList.remove('show'), 2500);
+}
+
+// ================== Пассивный доход и сохранение ==================
+let last = performance.now();
+setInterval(() => {
+  const now = performance.now();
+  const gain = perSec() * (now - last) / 1000;
+  last = now;
+  state.fish += gain; state.total += gain;
+  render();
+}, 100);
+
+const save = () => localStorage.setItem(SAVE_KEY, JSON.stringify(state));
+setInterval(save, 3000);
+window.addEventListener('beforeunload', save);
+
+$('resetBtn').addEventListener('click', () => {
+  if (!confirm('Точно сбросить весь прогресс?')) return;
+  state = { fish:0, total:0, clicks:0, level:1, upg:{}, auto:{} };
+  save(); applyLook(); buildShop(); render();
+});
+
+// ================== Снег ==================
+for (let i = 0; i < 45; i++) {
+  const s = document.createElement('div');
+  s.className = 'flake';
+  s.textContent = Math.random() < .5 ? '❄' : '•';
+  s.style.left = Math.random() * 100 + 'vw';
+  s.style.fontSize = (6 + Math.random() * 14) + 'px';
+  s.style.opacity = .3 + Math.random() * .6;
+  s.style.animationDuration = (6 + Math.random() * 10) + 's';
+  s.style.animationDelay = (-Math.random() * 16) + 's';
+  $('snow').appendChild(s);
+}
+
+applyLook(); buildShop(); render();
+</script>
+</body>
+</html>
